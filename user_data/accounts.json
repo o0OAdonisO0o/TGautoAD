@@ -1,0 +1,119 @@
+{
+  "_version": 3,
+  "global": {
+    "proxy": "http://127.0.0.1:7897",
+    "send_interval_seconds": 3.0,
+    "account_interval_seconds": 5.0,
+    "dedup_minutes": 70,
+    "cycle_interval_minutes": 70,
+    "send_interval_min": 1.0,
+    "send_interval_max": 30.0
+  },
+  "accounts": [
+    {
+      "name": "DAYU-1",
+      "phone": "+19109360030",
+      "enabled": true,
+      "api_id": 37583906,
+      "api_hash": "ea9971c7ba3c3878eb7e15ce849245b5",
+      "proxy": null,
+      "note": "",
+      "stats": {
+        "total_sent": 142,
+        "last_run": null
+      },
+      "device_data": {
+        "platform": "ios",
+        "device_model": "iPhone 15 Pro Max",
+        "system_version": "17.8",
+        "app_version": "10.14.4",
+        "lang_code": "ar",
+        "lang_pack": "ar"
+      }
+    },
+    {
+      "name": "DAYU-2",
+      "phone": "+19109360037",
+      "enabled": true,
+      "api_id": 35795987,
+      "api_hash": "0e80600c367a51403a10a935a44ec415",
+      "proxy": null,
+      "note": "",
+      "stats": {
+        "total_sent": 45,
+        "last_run": null
+      },
+      "device_data": {
+        "platform": "android",
+        "device_model": "Huawei Mate 60",
+        "system_version": "13",
+        "app_version": "10.6.1",
+        "lang_code": "en",
+        "lang_pack": "en"
+      }
+    },
+    {
+      "name": "DAYU-3",
+      "phone": "+19109360039",
+      "enabled": true,
+      "api_id": 37566330,
+      "api_hash": "cfdd0ac48c757a2da2b38356211240cd",
+      "proxy": null,
+      "note": "",
+      "stats": {
+        "total_sent": 40,
+        "last_run": null
+      },
+      "device_data": {
+        "platform": "ios",
+        "device_model": "iPhone 13 Pro Max",
+        "system_version": "16.7",
+        "app_version": "10.12.4",
+        "lang_code": "ar",
+        "lang_pack": "ar"
+      }
+    },
+    {
+      "name": "DAYU-4",
+      "phone": "+19109367511",
+      "enabled": true,
+      "api_id": 38042971,
+      "api_hash": "bc01ace5dafc804d706ecb0e00c21ce9",
+      "proxy": null,
+      "note": "",
+      "stats": {
+        "total_sent": 29,
+        "last_run": null
+      },
+      "device_data": {
+        "platform": "android",
+        "device_model": "Xiaomi 13T Pro",
+        "system_version": "14",
+        "app_version": "10.13.1",
+        "lang_code": "en-us",
+        "lang_pack": "zh-CN"
+      }
+    },
+    {
+      "name": "DAYU-5",
+      "phone": "+19109367570",
+      "enabled": true,
+      "api_id": 30998611,
+      "api_hash": "6fdde579d0cf8a624bc8f94a652ee9ae",
+      "proxy": null,
+      "note": "",
+      "stats": {
+        "total_sent": 40,
+        "last_run": null
+      },
+      "device_data": {
+        "platform": "android",
+        "device_model": "OPPO Find X6 Pro",
+        "system_version": "14",
+        "app_version": "10.11.9",
+        "lang_code": "en-GB",
+        "lang_pack": "en-GB"
+      }
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "ads": [],
+  "mode": "sequential",
+  "current_index": 0,
+  "specific_id": null,
+  "send_mode": "text",
+  "channel_ads": {
+    "channel_username": "",
+    "last_fetch": null,
+    "messages": []
+  }
+}

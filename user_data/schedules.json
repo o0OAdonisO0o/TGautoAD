@@ -1,0 +1,14 @@
+[
+  {
+    "id": "s_auto_loop",
+    "name": "自动循环发送",
+    "run_at": "2026-06-15T15:09:00",
+    "accounts": [],
+    "ad_id": null,
+    "status": "active",
+    "type": "recurring",
+    "interval_minutes": 70,
+    "created_at": "2026-06-15T13:55:00",
+    "last_run": "2026-06-15T13:59:51.030904"
+  }
+]

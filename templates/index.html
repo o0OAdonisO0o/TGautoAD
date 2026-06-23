@@ -1,0 +1,1582 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TG Auto Ad v4 — 控制面板</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --bg:#0f1119;--bg2:#1a1d2e;--bg3:#242840;--text:#e0e0e0;--text2:#9090a8;
+  --accent:#5b8cf0;--accent2:#7b5cf0;--green:#4caf84;--red:#e0556a;--yellow:#d4a83c;
+  --border:#2a2d45;--radius:8px;--shadow:0 2px 12px rgba(0,0,0,.3)
+}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','Microsoft YaHei',sans-serif;background:var(--bg);color:var(--text);min-height:100vh}
+.header{background:var(--bg2);border-bottom:1px solid var(--border);padding:12px 24px;display:flex;align-items:center;justify-content:space-between}
+.header h1{font-size:18px;font-weight:600;background:linear-gradient(135deg,var(--accent),var(--accent2));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.header .url-hint{font-size:12px;color:var(--text2);display:flex;align-items:center;gap:6px}
+.header .url-hint code{background:var(--bg3);color:var(--accent);padding:2px 8px;border-radius:4px;font-size:12px;border:1px solid var(--border)}
+.header .status-dot{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--text2)}
+.header .status-dot .dot{width:8px;height:8px;border-radius:50%}
+.dot.idle{background:#666}.dot.running{background:var(--green);animation:pulse 1.5s infinite}.dot.paused{background:var(--yellow)}.dot.stopping{background:var(--red)}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+
+.layout{display:flex;height:calc(100vh - 56px)}
+.sidebar{width:180px;background:var(--bg2);border-right:1px solid var(--border);padding:16px 0;flex-shrink:0;overflow-y:auto}
+.sidebar a{display:flex;align-items:center;gap:8px;padding:10px 20px;color:var(--text2);text-decoration:none;font-size:14px;transition:all .15s;border-left:2px solid transparent;cursor:pointer}
+.sidebar a:hover{color:var(--text);background:rgba(255,255,255,.03)}
+.sidebar a.active{color:var(--accent);background:rgba(91,140,240,.08);border-left-color:var(--accent)}
+.sidebar .icon{font-size:16px;width:20px;text-align:center}
+.sidebar .divider{height:1px;background:var(--border);margin:8px 16px}
+
+.main{flex:1;overflow-y:auto;padding:20px 24px}
+.tab{display:none}.tab.active{display:block}
+
+/* cards */
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-bottom:20px}
+.card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);padding:16px}
+.card .label{font-size:12px;color:var(--text2);margin-bottom:6px;text-transform:uppercase;letter-spacing:.5px}
+.card .value{font-size:24px;font-weight:700}
+.card .value.green{color:var(--green)}.card .value.red{color:var(--red)}.card .value.accent{color:var(--accent)}.card .value.yellow{color:var(--yellow)}
+
+/* controls */
+.controls{display:flex;gap:10px;margin-bottom:20px;flex-wrap:wrap;align-items:center}
+.btn{padding:8px 18px;border:none;border-radius:var(--radius);font-size:14px;cursor:pointer;font-weight:500;transition:all .15s;display:inline-flex;align-items:center;gap:6px}
+.btn:hover{transform:translateY(-1px);box-shadow:var(--shadow)}
+.btn:active{transform:translateY(0)}
+.btn:disabled{opacity:.5;transform:none;cursor:not-allowed;box-shadow:none}
+.btn-start{background:var(--green);color:#fff}
+.btn-pause{background:var(--yellow);color:#1a1a1a}
+.btn-stop{background:var(--red);color:#fff}
+.btn-resume{background:var(--accent);color:#fff}
+.btn-secondary{background:var(--bg3);color:var(--text);border:1px solid var(--border)}
+.btn-danger{background:var(--red);color:#fff}
+.btn-sm{padding:4px 10px;font-size:11px}
+
+/* tables */
+.table-wrap{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;margin-bottom:20px}
+table{width:100%;border-collapse:collapse}
+th{background:var(--bg3);padding:10px 14px;text-align:left;font-size:12px;text-transform:uppercase;letter-spacing:.5px;color:var(--text2);font-weight:600}
+td{padding:10px 14px;font-size:13px;border-top:1px solid var(--border)}
+tr:hover td{background:rgba(255,255,255,.02)}
+.badge{padding:2px 8px;border-radius:12px;font-size:11px;font-weight:600}
+.badge-on{background:rgba(76,175,132,.15);color:var(--green)}
+.badge-off{background:rgba(224,85,106,.15);color:var(--red)}
+.badge-api{background:rgba(91,140,240,.15);color:var(--accent)}
+.badge-ban{background:rgba(224,85,106,.15);color:var(--red)}
+.badge-ok{background:rgba(76,175,132,.15);color:var(--green)}
+.badge-can{background:rgba(76,175,132,.15);color:var(--green)}
+.badge-cant{background:rgba(212,168,60,.15);color:var(--yellow)}
+
+/* forms */
+.form-group{margin-bottom:14px}
+.form-group label{display:block;font-size:13px;color:var(--text2);margin-bottom:4px}
+.form-group input,.form-group select{width:100%;padding:8px 12px;background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius);color:var(--text);font-size:13px;outline:none}
+.form-group input:focus,.form-group select:focus{border-color:var(--accent)}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.checkbox-group{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.checkbox-item{display:flex;align-items:center;gap:6px;background:var(--bg3);padding:6px 12px;border-radius:6px;font-size:13px;cursor:pointer;border:1px solid var(--border);transition:all .15s;user-select:none}
+.checkbox-item:hover{border-color:var(--accent)}
+.checkbox-item.checked{border-color:var(--accent);background:rgba(91,140,240,.1)}
+.checkbox-item input[type="checkbox"]{accent-color:var(--accent);width:14px;height:14px;cursor:pointer}
+
+/* drag zone */
+.drag-zone{border:2px dashed var(--border);border-radius:var(--radius);padding:30px;text-align:center;color:var(--text2);transition:all .2s;cursor:pointer;margin-bottom:16px}
+.drag-zone:hover,.drag-zone.dragover{border-color:var(--accent);background:rgba(91,140,240,.05);color:var(--accent)}
+.drag-zone .icon{font-size:32px;margin-bottom:8px}
+
+/* logs */
+.log-list{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);max-height:300px;overflow-y:auto;padding:6px 0;font-family:'Cascadia Code','Consolas',monospace;font-size:12px}
+.log-entry{padding:5px 14px;display:flex;gap:10px;border-bottom:1px solid rgba(255,255,255,.02)}
+.log-time{color:var(--text2);flex-shrink:0;width:50px}
+.log-level{flex-shrink:0;width:40px;font-weight:600;font-size:11px}
+.log-level.info{color:var(--accent)}.log-level.success{color:var(--green)}
+.log-level.error{color:var(--red)}.log-level.warning{color:var(--yellow)}
+.log-msg{color:var(--text);word-break:break-all}
+
+/* settings */
+.section-title{font-size:15px;font-weight:600;margin-bottom:12px;color:var(--text);padding-bottom:8px;border-bottom:1px solid var(--border)}
+.modal-overlay{display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.6);z-index:100;justify-content:center;align-items:center}
+.modal-overlay.show{display:flex}
+.modal{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);padding:24px;width:440px;max-height:80vh;overflow-y:auto}
+.modal h3{margin-bottom:16px;font-size:16px}
+
+.toast{position:fixed;top:16px;right:16px;padding:12px 20px;border-radius:var(--radius);font-size:13px;z-index:200;animation:slideIn .3s;display:none}
+.toast.show{display:block}.toast.success{background:var(--green);color:#fff}.toast.error{background:var(--red);color:#fff}
+@keyframes slideIn{from{transform:translateX(100%);opacity:0}to{transform:translateX(0);opacity:1}}
+
+/* ad cards */
+.ad-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px;margin-bottom:16px}
+.ad-card{background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius);padding:12px;position:relative}
+.ad-card.disabled{opacity:.5}
+.ad-card .ad-name{font-size:13px;font-weight:600;margin-bottom:4px}
+.ad-card .ad-preview{font-size:11px;color:var(--text2);line-height:1.4;max-height:40px;overflow:hidden}
+.ad-card .ad-actions{display:flex;gap:6px;margin-top:8px}
+.ad-card .ad-actions .btn{padding:4px 10px;font-size:11px}
+.ad-card .ad-badge{position:absolute;top:8px;right:8px}
+
+/* progress */
+.progress-bar{background:var(--bg3);border-radius:4px;height:6px;margin-bottom:8px;overflow:hidden}
+.progress-fill{background:linear-gradient(90deg,var(--accent),var(--accent2));height:100%;border-radius:4px;transition:width .3s}
+.progress-text{font-size:12px;color:var(--text2)}
+
+/* inline stuff */
+.login-inline{display:flex;gap:8px;margin-top:8px;align-items:center}
+.login-inline input{flex:1;padding:6px 10px;background:var(--bg);border:1px solid var(--border);border-radius:4px;color:var(--text);font-size:12px}
+.panel{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);padding:16px;margin-bottom:16px}
+
+/* group grid */
+.group-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:8px}
+.group-item{background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius);padding:10px 12px;display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13px}
+.group-item.banned{opacity:.5;border-color:var(--red)}
+.group-item .gname{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.group-item .gtype{font-size:10px;color:var(--text2);flex-shrink:0}
+.acc-select{background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius);color:var(--text);font-size:13px;padding:6px 10px;outline:none;min-width:140px}
+.acc-select:focus{border-color:var(--accent)}
+/* group filter buttons */
+.filter-btn{padding:4px 14px;border-radius:20px;font-size:12px;cursor:pointer;border:1px solid var(--border);background:var(--bg3);color:var(--text2);transition:all .15s;margin-left:6px}
+.filter-btn:hover{border-color:var(--accent);color:var(--text)}
+.filter-btn.active{background:var(--accent);border-color:var(--accent);color:#fff}
+.filter-btn .count{font-weight:700;margin-left:2px}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>TG Auto Ad v4 — 控制面板</h1>
+  <div class="url-hint">用浏览器打开 <code>http://127.0.0.1:5000</code></div>
+  <div class="status-dot">
+    <span>状态:</span>
+    <span class="dot idle" id="statusDot"></span>
+    <span id="statusText">空闲</span>
+  </div>
+</div>
+
+<div class="layout">
+  <nav class="sidebar">
+    <a class="active" data-tab="dashboard" onclick="switchTab('dashboard')"><span class="icon">&#x1F4CA;</span> 仪表盘</a>
+    <a data-tab="manual" onclick="switchTab('manual')"><span class="icon">&#x1F4E4;</span> 单次发送</a>
+    <a data-tab="schedule" onclick="switchTab('schedule')"><span class="icon">&#x23F0;</span> 定时任务</a>
+    <div class="divider"></div>
+    <a data-tab="accounts" onclick="switchTab('accounts')"><span class="icon">&#x1F464;</span> 账号管理</a>
+    <a data-tab="groups" onclick="switchTab('groups')"><span class="icon">&#x1F465;</span> 群组管理</a>
+    <a data-tab="ads" onclick="switchTab('ads')"><span class="icon">&#x1F4DD;</span> 广告管理</a>
+    <div class="divider"></div>
+    <a data-tab="settings" onclick="switchTab('settings')"><span class="icon">&#x2699;</span> 系统设置</a>
+    <a data-tab="logs" onclick="switchTab('logs')"><span class="icon">&#x1F4CB;</span> 系统日志</a>
+    <a data-tab="sendlog" onclick="switchTab('sendlog')"><span class="icon">&#x1F4C4;</span> 发送明细</a>
+  </nav>
+
+  <div class="main" id="main">
+
+    <!-- 仪表盘 -->
+    <div class="tab active" id="tab-dashboard">
+      <div class="cards" id="dashCards">
+        <div class="card"><div class="label">发信状态</div><div class="value accent" id="cardStatus">空闲</div></div>
+        <div class="card"><div class="label">启用账号</div><div class="value" id="cardAccounts">0/0</div></div>
+        <div class="card"><div class="label">广告文案</div><div class="value" id="cardAds">0</div></div>
+        <div class="card"><div class="label">累计发送</div><div class="value green" id="cardTotalSent">0</div></div>
+      </div>
+      <div class="controls">
+        <button class="btn btn-start" onclick="sendControl('start')" id="btnStart">&#x25B6; 全部发送</button>
+        <button class="btn btn-pause" onclick="sendControl('pause')" id="btnPause" disabled>&#x23F8; 暂停</button>
+        <button class="btn btn-resume" onclick="sendControl('resume')" id="btnResume" disabled>&#x25B6; 继续</button>
+        <button class="btn btn-stop" onclick="sendControl('stop')" id="btnStop" disabled>&#x23F9; 停止</button>
+      </div>
+      <div class="panel" id="progressPanel" style="display:none">
+        <div class="section-title">实时进度</div>
+        <div class="progress-bar"><div class="progress-fill" id="progressFill" style="width:0%"></div></div>
+        <div class="progress-text" id="progressText">准备中...</div>
+      </div>
+      <div class="panel">
+        <div class="section-title">最近日志</div>
+        <div class="log-list" id="logList"></div>
+      </div>
+    </div>
+
+    <!-- 单次发送 -->
+    <div class="tab" id="tab-manual">
+      <div class="panel">
+        <div class="section-title">选择账号</div>
+        <div class="checkbox-group" id="manualAccounts"></div>
+        <div style="margin-top:8px">
+          <button class="btn btn-sm btn-secondary" onclick="manualSelectAll(true)">全选</button>
+          <button class="btn btn-sm btn-secondary" onclick="manualSelectAll(false)" style="margin-left:4px">取消全选</button>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="section-title">选择广告文案</div>
+        <div class="form-group">
+          <select id="manualAdSelect" class="acc-select" style="width:100%">
+            <option value="">按配置规则（顺序/随机/指定）</option>
+          </select>
+        </div>
+      </div>
+      <div class="controls">
+        <button class="btn btn-start" onclick="manualSend()" id="btnManualSend">&#x1F4E4; 开始单次发送</button>
+      </div>
+      <div class="panel" id="manualProgressPanel" style="display:none">
+        <div class="section-title">执行进度</div>
+        <div class="progress-bar"><div class="progress-fill" id="manualProgressFill" style="width:0%"></div></div>
+        <div class="progress-text" id="manualProgressText">准备中...</div>
+      </div>
+    </div>
+
+    <!-- 定时任务 -->
+    <div class="tab" id="tab-schedule">
+      <div class="panel">
+        <div class="section-title">创建定时任务</div>
+        <div class="form-row">
+          <div class="form-group"><label>任务名称</label><input id="schedName" placeholder="如：早间推送"></div>
+          <div class="form-group"><label>执行时间</label><input type="datetime-local" id="schedTime"></div>
+        </div>
+        <div class="form-row">
+          <div class="form-group"><label>循环间隔（分钟，留空=一次性）</label><input type="number" id="schedInterval" placeholder="如：70" min="1" style="width:120px"></div>
+          <div class="form-group"><label>结束时间（循环任务可选，到期自动停止）</label><input type="datetime-local" id="schedEndTime"></div>
+        </div>
+        <div class="form-group"><label>选择账号（留空=全部启用）</label>
+          <div class="checkbox-group" id="schedAccounts"></div>
+        </div>
+        <div class="form-group"><label>选择广告</label>
+          <select id="schedAdSelect" class="acc-select" style="width:100%">
+            <option value="">按配置规则（顺序/随机/指定）</option>
+          </select>
+        </div>
+        <button class="btn btn-start" onclick="createSchedule()">&#x23F0; 创建定时任务</button>
+      </div>
+      <div class="panel">
+        <div class="section-title">定时任务列表</div>
+        <div id="scheduleList"><span style="color:var(--text2)">暂无定时任务</span></div>
+      </div>
+    </div>
+
+    <!-- 账号管理 -->
+    <div class="tab" id="tab-accounts">
+      <div class="controls">
+        <button class="btn btn-start" onclick="showAddAccount()">&#x2795; 添加账号</button>
+        <button class="btn btn-secondary" onclick="refreshAccounts()">&#x1F504; 刷新</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>账号</th><th>手机号</th><th>API</th><th>登录</th><th>状态</th><th>累计</th><th>黑名单</th><th>群组</th><th>上次运行</th><th>操作</th></tr></thead>
+          <tbody id="accountTable"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- 群组管理 -->
+    <div class="tab" id="tab-groups">
+      <div class="controls">
+        <span style="font-size:14px;color:var(--text2);margin-right:8px">选择账号:</span>
+        <select class="acc-select" id="groupsAccountSelect" onchange="refreshGroups()"></select>
+        <button class="btn btn-secondary" onclick="refreshGroupsBtn()">&#x1F504; 从Telegram刷新</button>
+        <span id="groupsSummary" style="font-size:12px;color:var(--text2);margin-left:8px"></span>
+        <span style="margin-left:auto;display:flex;align-items:center;gap:4px">
+          <button class="filter-btn active" data-filter="all" onclick="filterGroups('all')">全部<span class="count" id="filterCountAll">0</span></button>
+          <button class="filter-btn" data-filter="normal" onclick="filterGroups('normal')">正常<span class="count" id="filterCountNormal">0</span></button>
+          <button class="filter-btn" data-filter="banned" onclick="filterGroups('banned')">黑名单<span class="count" id="filterCountBanned">0</span></button>
+        </span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th style="width:36px">#</th>
+              <th>群组名称</th>
+              <th style="width:56px;white-space:nowrap">类型</th>
+              <th style="width:50px;white-space:nowrap">发言</th>
+              <th style="width:72px;white-space:nowrap">状态</th>
+              <th style="width:96px;white-space:nowrap">操作</th>
+            </tr>
+          </thead>
+          <tbody id="groupTable">
+            <tr><td colspan="6" style="text-align:center;color:var(--text2);padding:24px">请先选择一个账号</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- 广告管理 -->
+    <div class="tab" id="tab-ads">
+      <!-- 发送模式切换 -->
+      <div class="panel">
+        <div class="section-title">📡 发送方式</div>
+        <div style="display:flex;gap:12px;align-items:center;margin-bottom:12px">
+          <label class="checkbox-item" id="sendModeText" style="cursor:pointer" onclick="switchSendMode('text')">
+            <input type="radio" name="sendMode" value="text" checked> 📝 文本发送模式
+          </label>
+          <label class="checkbox-item" id="sendModeChannel" style="cursor:pointer" onclick="switchSendMode('channel')">
+            <input type="radio" name="sendMode" value="channel"> 📡 频道转发模式
+          </label>
+        </div>
+        <div style="font-size:11px;color:var(--text2)">
+          文本模式：发送 ads/ 目录下的 .txt 文案 | 频道模式：转发指定频道中的消息
+        </div>
+      </div>
+
+      <!-- v6.4: 广告分组面板（两种模式通用） -->
+      <div class="panel" style="margin-bottom:12px">
+        <div class="section-title">📦 广告分组 <span id="adGroupBadge" style="font-size:11px;color:var(--accent)"></span></div>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px">
+          <select id="adGroupSelect" onchange="onAdGroupChange()" style="padding:6px 10px;border-radius:var(--radius);background:var(--bg3);color:var(--text);border:1px solid var(--border)">
+            <option value="">全部广告</option>
+          </select>
+          <button class="btn btn-sm btn-secondary" onclick="showAdGroupEditor()">✏️ 管理分组</button>
+        </div>
+        <div id="adGroupEditPanel" style="display:none;margin-top:8px;padding:12px;background:var(--bg3);border-radius:var(--radius)">
+          <div style="display:flex;gap:8px;margin-bottom:8px">
+            <input id="newGroupName" placeholder="新分组名称" style="flex:1;padding:6px 10px;background:var(--bg);border:1px solid var(--border);border-radius:var(--radius);color:var(--text);font-size:12px;outline:none">
+            <button class="btn btn-sm btn-start" onclick="createAdGroup()">➕ 新建</button>
+          </div>
+          <div id="adGroupEditorList" style="max-height:300px;overflow-y:auto"></div>
+          <button class="btn btn-sm" style="margin-top:8px;background:var(--bg);color:var(--text2);border:1px solid var(--border)" onclick="document.getElementById('adGroupEditPanel').style.display='none'">关闭</button>
+        </div>
+      </div>
+
+      <!-- 频道转发模式面板 -->
+      <div class="panel" id="channelPanel" style="display:none">
+        <div class="section-title">📡 频道设置</div>
+        <div class="form-group">
+          <label>频道号</label>
+          <div style="display:flex;gap:8px;align-items:center">
+            <input type="text" id="channelUsername" placeholder="@your_channel" style="flex:1;padding:8px 12px;background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius);color:var(--text);font-size:13px;outline:none">
+            <button class="btn btn-start" id="btnFetchChannel" onclick="fetchChannelMessages()">📥 拉取消息</button>
+          </div>
+          <div style="font-size:11px;color:var(--text2);margin-top:4px">请确保至少一个账号已加入该频道并登录</div>
+        </div>
+        <div id="channelFetchStatus" style="margin-bottom:8px;font-size:12px;display:none"></div>
+        <div class="section-title" style="margin-top:8px">频道消息列表 <span id="channelMsgCount" style="font-size:12px;color:var(--text2)"></span></div>
+        <div id="channelMsgList" style="max-height:400px;overflow-y:auto">
+          <span style="color:var(--text2)">尚未拉取频道消息</span>
+        </div>
+      </div>
+
+      <!-- 文本模式面板 -->
+      <div id="textPanel">
+        <div class="panel">
+          <div class="section-title">发送策略</div>
+          <div class="form-row">
+            <div class="form-group">
+              <label>发送方式</label>
+              <select id="adMode" onchange="updateAdMode()">
+                <option value="sequential">顺序发送（轮播）</option>
+                <option value="random">随机发送</option>
+                <option value="specific">指定某一条</option>
+              </select>
+            </div>
+            <div class="form-group" id="specificAdGroup" style="display:none">
+              <label>选择指定广告</label>
+              <select id="specificAdSelect" onchange="updateAdMode()"></select>
+            </div>
+          </div>
+        </div>
+        <div class="drag-zone" id="dragZone" onclick="document.getElementById('fileInput').click()">
+          <div class="icon">&#x1F4C2;</div>
+          <div>拖拽 .txt 广告文件到此处 或 点击选择</div>
+          <div style="font-size:11px;margin-top:4px">一个 .txt 文件 = 一条广告文案</div>
+        </div>
+        <div style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap">
+          <button class="btn btn-sm btn-secondary" onclick="analyzeAds()">🔬 指纹分析</button>
+          <button class="btn btn-sm" style="background:var(--accent);color:#fff" onclick="showRichEditor()">✨ 富文本广告</button>
+        </div>
+        <div id="adAnalysisResult" style="margin-bottom:12px;display:none"></div>
+        <input type="file" id="fileInput" accept=".txt" multiple style="display:none" onchange="uploadFiles(this.files)">
+        <div class="ad-grid" id="adGrid"></div>
+      </div>
+    </div>
+
+    <!-- 设置 -->
+    <div class="tab" id="tab-settings">
+      <div class="panel"><div class="section-title">网络连接</div>
+        <div class="form-group"><label>代理地址 (支持 HTTP / SOCKS5)</label>
+          <div style="display:flex;gap:8px;align-items:center">
+            <input type="text" id="setProxy" placeholder="http://127.0.0.1:7897" style="flex:1">
+            <button class="btn btn-sm btn-secondary" id="testProxyBtn" onclick="testProxy()">🔍 测试连接</button>
+          </div>
+          <div style="font-size:11px;color:var(--text2);margin-top:4px">Clash Verge 推荐用 http://，普通 Clash 用 socks5://</div>
+          <div id="proxyTestResult" style="margin-top:6px;font-size:12px;display:none"></div>
+        </div>
+      </div>
+      <div class="panel"><div class="section-title">发送节奏</div>
+        <div class="form-row">
+          <div class="form-group"><label>发送间隔（秒）</label><input type="number" id="setSendInterval" min="1" max="60" value="3"></div>
+          <div class="form-group"><label>账号间隔（秒）</label><input type="number" id="setAccountInterval" min="1" max="120" value="5"></div>
+        </div>
+        <div class="section-subtitle">⚡ 速度范围（正态分布，实际间隔在最快和最慢之间随机）</div>
+        <div class="form-row">
+          <div class="form-group"><label>🏎️ 最快速度（秒）</label><input type="number" id="setSpeedMin" min="0.5" max="300" step="0.5" value="1" title="发送两条消息之间的最短间隔"></div>
+          <div class="form-group"><label>🐢 最慢速度（秒）</label><input type="number" id="setSpeedMax" min="1" max="600" step="1" value="30" title="发送两条消息之间的最长间隔"></div>
+        </div>
+        <div class="form-group"><label>去重窗口（分钟）</label><input type="number" id="setDedup" min="10" max="1440" value="70"></div>
+        <div class="form-group"><label>循环间隔（分钟，正态分布均值）</label><input type="number" id="setCycleInterval" min="30" max="360" value="70">
+          <div style="font-size:11px;color:var(--text2)">v5: 实际间隔在 60~150分钟 正态分布</div>
+        </div>
+      </div>
+      <button class="btn btn-start" onclick="saveSettings()">&#x1F4BE; 保存设置</button>
+    </div>
+
+    <!-- 日志 -->
+    <div class="tab" id="tab-logs">
+      <div class="log-list" id="logListFull" style="max-height:calc(100vh - 150px)"></div>
+    </div>
+
+    <!-- 发送明细 -->
+    <div class="tab" id="tab-sendlog">
+      <div class="controls">
+        <select id="sendlogDate" onchange="loadSendLogs()" style="padding:8px 12px;border-radius:var(--radius);background:var(--bg3);color:var(--text);border:1px solid var(--border)">
+          <option value="">加载中...</option>
+        </select>
+        <select id="sendlogResult" onchange="loadSendLogs()" style="padding:8px 12px;border-radius:var(--radius);background:var(--bg3);color:var(--text);border:1px solid var(--border)">
+          <option value="">全部结果</option>
+          <option value="success">仅成功</option>
+          <option value="fail">仅失败</option>
+        </select>
+        <button class="btn btn-secondary" onclick="refreshSendLogFiles()">&#x1F504; 刷新</button>
+        <button class="btn btn-sm" onclick="downloadSendLog()" style="background:var(--bg3);color:var(--accent);border:1px solid var(--border)">&#x1F4E5; 下载</button>
+        <span id="sendlogStats" style="font-size:13px;color:var(--text2);margin-left:auto"></span>
+      </div>
+      <div class="table-wrap" style="overflow-x:auto">
+        <table>
+          <thead>
+            <tr>
+              <th>时间</th><th>账号</th><th>群组</th><th>广告ID</th><th>结果</th><th>错误</th><th>批次</th>
+            </tr>
+          </thead>
+          <tbody id="sendlogBody"></tbody>
+        </table>
+      </div>
+      <div id="sendlogPage" style="display:flex;gap:8px;align-items:center;margin-top:12px;justify-content:center;font-size:13px;color:var(--text2)">
+        <button class="btn btn-sm btn-secondary" onclick="sendlogPrevPage()">上一页</button>
+        <span id="sendlogPageInfo"></span>
+        <button class="btn btn-sm btn-secondary" onclick="sendlogNextPage()">下一页</button>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- Modals -->
+<div class="modal-overlay" id="addAccountModal">
+  <div class="modal"><h3>&#x2795; 添加新账号</h3>
+    <div class="form-group"><label>账号名称 *</label><input id="accName" placeholder="如 DAYU-6"></div>
+    <div class="form-group"><label>手机号 * (国际格式)</label><input id="accPhone" placeholder="如 +19109360030"></div>
+    <div class="form-group"><label>API ID *</label><input id="accApiId" type="number" placeholder="从 my.telegram.org 获取"></div>
+    <div class="form-group"><label>API Hash *</label><input id="accApiHash" placeholder="从 my.telegram.org 获取"></div>
+    <div class="form-group"><label>备注</label><input id="accNote" placeholder="可选"></div>
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:16px">
+      <button class="btn btn-secondary" onclick="closeAddAccount()">取消</button>
+      <button class="btn btn-start" onclick="doAddAccount()">确认添加</button>
+    </div>
+  </div>
+</div>
+
+<!-- 登录弹窗 -->
+<div class="modal-overlay" id="loginModal">
+  <div class="modal"><h3>🔐 账号登录</h3>
+    <div id="loginStepInfo" style="font-size:13px;color:var(--text2);margin-bottom:12px"></div>
+    <div id="loginCodeGroup" class="form-group">
+      <label>验证码（查看手机 Telegram App）</label>
+      <div class="login-inline"><input id="loginCode" placeholder="输入验证码" autocomplete="off"></div>
+    </div>
+    <div id="loginPwdGroup" class="form-group" style="display:none">
+      <label>两步验证密码</label>
+      <div class="login-inline"><input type="password" id="loginPassword" placeholder="输入2FA密码" autocomplete="off"></div>
+    </div>
+    <div id="loginError" style="color:var(--danger);font-size:12px;display:none"></div>
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:16px">
+      <button class="btn btn-secondary" onclick="closeLogin()">取消</button>
+      <button class="btn btn-start" id="loginSubmitBtn" onclick="submitLoginCode()">验证</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// === State ===
+let logIdx = 0, currentTab = 'dashboard', pollTimer = null, allAccounts = [], allAds = [];
+let groupsData = [], groupsFilter = 'all';
+
+document.addEventListener('DOMContentLoaded', () => {
+  switchTab('dashboard');
+  startPolling();
+  setupDragDrop();
+  loadAccountList();
+  loadAdList();
+});
+
+function startPolling() {
+  if (pollTimer) clearInterval(pollTimer);
+  pollTimer = setInterval(pollAll, 1000);
+}
+
+function pollAll() {
+  fetch('/api/status').then(r=>r.json()).then(updateDashboard);
+  fetch(`/api/logs?since=${logIdx}`).then(r=>r.json()).then(d => {
+    if (d.logs.length > 0) { logIdx = d.index; appendLogs(d.logs); }
+  });
+}
+
+// === Account list cache ===
+function loadAccountList() {
+  fetch('/api/accounts').then(r=>r.json()).then(accounts => {
+    allAccounts = accounts;
+    renderAccountCheckboxes();
+  });
+}
+
+function renderAccountCheckboxes() {
+  const manualDiv = document.getElementById('manualAccounts');
+  const schedDiv = document.getElementById('schedAccounts');
+  const html = allAccounts.map(a =>
+    `<label class="checkbox-item ${a.enabled?'checked':''}" onclick="toggleCb(this)">
+      <input type="checkbox" value="${a.name}" ${a.enabled?'checked':''}>${a.name}
+    </label>`
+  ).join('');
+  if (manualDiv) manualDiv.innerHTML = html;
+  if (schedDiv) schedDiv.innerHTML = html;
+}
+
+// === Ad list cache ===
+function loadAdList() {
+  fetch('/api/ads').then(r=>r.json()).then(data => {
+    allAds = data.ads;
+    renderAdSelects();
+  });
+}
+
+function renderAdSelects() {
+  let opts = '<option value="">&#x1F504; 按配置规则（顺序/随机/指定）</option>';
+  allAds.filter(a=>a.enabled).forEach(a => {
+    opts += `<option value="${a.id}">${a.name}</option>`;
+  });
+  document.getElementById('manualAdSelect').innerHTML = opts;
+  document.getElementById('schedAdSelect').innerHTML = opts;
+}
+
+function toggleCb(el) {
+  const cb = el.querySelector('input[type="checkbox"]');
+  cb.checked = !cb.checked;
+  if (cb.checked) el.classList.add('checked'); else el.classList.remove('checked');
+}
+
+// === Nav ===
+function switchTab(name) {
+  currentTab = name;
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.sidebar a').forEach(a => a.classList.remove('active'));
+  const tabEl = document.getElementById('tab-' + name);
+  if (tabEl) tabEl.classList.add('active');
+  const navEl = document.querySelector(`[data-tab="${name}"]`);
+  if (navEl) navEl.classList.add('active');
+
+  if (name === 'accounts') refreshAccounts();
+  if (name === 'ads') refreshAds();
+  if (name === 'settings') refreshSettings();
+  if (name === 'groups') { loadAccountList(); refreshGroups(); }
+  if (name === 'manual') { loadAccountList(); loadAdList(); }
+  if (name === 'schedule') { loadAccountList(); loadAdList(); refreshSchedules(); }
+}
+
+// === Dashboard ===
+function updateDashboard(data) {
+  document.getElementById('cardStatus').textContent = statusLabel(data.sender_status);
+  document.getElementById('cardAccounts').textContent = `${data.accounts.enabled}/${data.accounts.total}`;
+  document.getElementById('cardAds').textContent = data.ads.active;
+  document.getElementById('cardTotalSent').textContent = data.total_sent;
+  const dot = document.getElementById('statusDot');
+  dot.className = 'dot ' + data.sender_status;
+  document.getElementById('statusText').textContent = statusLabel(data.sender_status);
+  const r = data.sender_status === 'running', p = data.sender_status === 'paused';
+  document.getElementById('btnStart').disabled = r || p;
+  document.getElementById('btnPause').disabled = !r;
+  document.getElementById('btnResume').disabled = !p;
+  document.getElementById('btnStop').disabled = !(r || p);
+  if (r || p) {
+    document.getElementById('progressPanel').style.display = 'block';
+    const pg = data.progress;
+    const pct = pg.total > 0 ? Math.round(pg.done / pg.total * 100) : 0;
+    document.getElementById('progressFill').style.width = pct + '%';
+    document.getElementById('progressText').textContent =
+      `账号: ${data.current_account || '-'}  |  群组: ${data.current_group || '-'}  |  进度: ${pg.done}/${pg.total}`;
+  }
+  // Also update manual send button state
+  const manualBtn = document.getElementById('btnManualSend');
+  if (manualBtn) manualBtn.disabled = r || p;
+}
+
+function statusLabel(s) {
+  const map = {idle:'空闲',running:'运行中',paused:'已暂停',stopping:'停止中'};
+  return map[s] || s;
+}
+
+function appendLogs(logs) {
+  const containers = [document.getElementById('logList'), document.getElementById('logListFull')];
+  containers.forEach(c => {
+    if (!c) return;
+    logs.forEach(l => {
+      const div = document.createElement('div');
+      div.className = 'log-entry';
+      div.innerHTML = `<span class="log-time">${l.time}</span><span class="log-level ${l.level}">${l.level.toUpperCase()}</span><span class="log-msg">${l.account ? '['+l.account+'] ' : ''}${l.message}</span>`;
+      c.appendChild(div);
+    });
+    if (c.children.length > 200) {
+      for (let i = 0; i < logs.length; i++) c.firstChild.remove();
+    }
+    c.scrollTop = c.scrollHeight;
+  });
+}
+
+// === Send control ===
+function sendControl(action) {
+  fetch('/api/send/' + action, {method:'POST'}).then(r=>r.json()).then(d => {
+    if (!d.ok) toast(d.message, 'error');
+    else toast(d.message, 'success');
+  });
+}
+
+// === Manual send ===
+function manualSelectAll(val) {
+  document.querySelectorAll('#manualAccounts input[type="checkbox"]').forEach(cb => {
+    cb.checked = val;
+    const item = cb.parentElement;
+    if (val) item.classList.add('checked'); else item.classList.remove('checked');
+  });
+}
+
+function manualSend() {
+  const checked = [...document.querySelectorAll('#manualAccounts input[type="checkbox"]:checked')].map(cb=>cb.value);
+  if (checked.length === 0) { toast('请至少选择一个账号', 'error'); return; }
+  const adId = document.getElementById('manualAdSelect').value || null;
+  const body = { accounts: checked };
+  if (adId) body.ad_id = adId;
+  document.getElementById('btnManualSend').disabled = true;
+  document.getElementById('btnManualSend').textContent = '发送中...';
+  fetch('/api/send/manual', {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})
+    .then(r=>r.json()).then(d => {
+      if (d.ok) { toast(d.message, 'success'); document.getElementById('manualProgressPanel').style.display='block'; }
+      else toast(d.message, 'error');
+    })
+    .catch(() => toast('请求失败', 'error'))
+    .finally(() => {
+      document.getElementById('btnManualSend').disabled = false;
+      document.getElementById('btnManualSend').textContent = '\uD83D\uDCE4 开始单次发送';
+    });
+}
+
+// === Accounts ===
+function refreshAccounts() {
+  fetch('/api/accounts').then(r=>r.json()).then(accounts => {
+    allAccounts = accounts;
+    renderAccounts(accounts);
+    renderAccountCheckboxes();
+  });
+}
+
+function renderAccounts(accounts) {
+  document.getElementById('accountTable').innerHTML = accounts.map(a => `
+    <tr>
+      <td><strong>${a.name}</strong></td>
+      <td>${a.phone}</td>
+      <td>${a.has_api ? '<span class="badge badge-api">&#x2714; 已设置</span>' : '<span class="badge badge-off">未设置</span>'}</td>
+      <td>${a.logged_in ? '<span class="badge badge-on">已登录</span>' : '<span class="badge badge-off">未登录</span>'}</td>
+      <td>${a.enabled ? '<span class="badge badge-on">启用</span>' : '<span class="badge badge-off">禁用</span>'}</td>
+      <td>${a.total_sent}</td>
+      <td>${a.banned_count}</td>
+      <td style="font-size:11px;color:var(--text2)">-</td>
+      <td style="font-size:11px;color:var(--text2)">${a.last_run || '从未'}</td>
+      <td>
+        <button class="btn btn-sm btn-secondary" onclick="toggleAccount('${a.name}',${a.enabled})">${a.enabled?'禁用':'启用'}</button>
+        ${a.logged_in ? '' : `<button class="btn btn-sm btn-start" onclick="showLogin('${a.name}','${a.phone}')">登录</button>`}
+        <button class="btn btn-sm btn-danger" onclick="removeAccount('${a.name}')">删除</button>
+      </td>
+    </tr>
+  `).join('');
+}
+
+function showAddAccount() { document.getElementById('addAccountModal').classList.add('show'); }
+function closeAddAccount() {
+  document.getElementById('addAccountModal').classList.remove('show');
+  ['accName','accPhone','accApiId','accApiHash','accNote'].forEach(id => document.getElementById(id).value = '');
+}
+function doAddAccount() {
+  const body = {
+    name: document.getElementById('accName').value.trim(),
+    phone: document.getElementById('accPhone').value.trim(),
+    api_id: parseInt(document.getElementById('accApiId').value) || 0,
+    api_hash: document.getElementById('accApiHash').value.trim(),
+    note: document.getElementById('accNote').value.trim(),
+  };
+  fetch('/api/accounts/add', {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})
+  .then(r=>r.json()).then(d => {
+    if (d.ok) { toast(d.message, 'success'); closeAddAccount(); refreshAccounts(); }
+    else toast(d.error, 'error');
+  });
+}
+function toggleAccount(name, currentEnabled) {
+  fetch(`/api/accounts/${name}/toggle`, {method:'POST'}).then(r=>r.json()).then(d => {
+    if (d.ok) refreshAccounts();
+  });
+}
+function removeAccount(name) {
+  if (!confirm(`确定要删除账号 [${name}] 吗？此操作不可恢复！`)) return;
+  fetch(`/api/accounts/${name}/remove`, {method:'POST'}).then(r=>r.json()).then(d => {
+    if (d.ok) { toast(d.message, 'success'); refreshAccounts(); }
+    else toast(d.error, 'error');
+  });
+}
+
+// === Login Flow ===
+let loginName = '';
+function showLogin(name, phone) {
+  loginName = name;
+  document.getElementById('loginModal').classList.add('show');
+  document.getElementById('loginCodeGroup').style.display = 'block';
+  document.getElementById('loginPwdGroup').style.display = 'none';
+  document.getElementById('loginError').style.display = 'none';
+  document.getElementById('loginSubmitBtn').textContent = '验证';
+  document.getElementById('loginSubmitBtn').onclick = submitLoginCode;
+  document.getElementById('loginSubmitBtn').disabled = false;
+  document.getElementById('loginCode').value = '';
+  document.getElementById('loginPassword').value = '';
+  document.getElementById('loginStepInfo').textContent = `账号: ${name} (${phone}) — 正在发送验证码...`;
+
+  fetch(`/api/accounts/${name}/login`, {method:'POST'}).then(r=>r.json()).then(d => {
+    if (d.ok) {
+      document.getElementById('loginStepInfo').textContent = `账号: ${name} — 验证码已发送，请在手机 Telegram App 查看并输入`;
+    } else {
+      document.getElementById('loginError').textContent = d.error;
+      document.getElementById('loginError').style.display = 'block';
+      document.getElementById('loginStepInfo').textContent = `账号: ${name} (${phone}) — 连接失败`;
+      document.getElementById('loginSubmitBtn').disabled = true;
+      document.getElementById('loginSubmitBtn').textContent = '请重试';
+    }
+  });
+}
+
+function closeLogin() {
+  document.getElementById('loginModal').classList.remove('show');
+  loginName = '';
+}
+
+function submitLoginCode() {
+  const code = document.getElementById('loginCode').value.trim();
+  if (!code) { showLoginError('请输入验证码'); return; }
+  document.getElementById('loginSubmitBtn').disabled = true;
+  document.getElementById('loginError').style.display = 'none';
+  document.getElementById('loginStepInfo').textContent = '正在验证...';
+
+  fetch(`/api/accounts/${loginName}/verify`, {
+    method:'POST',headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({code})}
+  ).then(r=>r.json()).then(d => {
+    document.getElementById('loginSubmitBtn').disabled = false;
+    if (d.need_2fa) {
+      // 需要两步验证密码
+      document.getElementById('loginCodeGroup').style.display = 'none';
+      document.getElementById('loginPwdGroup').style.display = 'block';
+      document.getElementById('loginSubmitBtn').textContent = '验证密码';
+      document.getElementById('loginSubmitBtn').onclick = submitLoginPassword;
+      document.getElementById('loginStepInfo').textContent = `账号: ${loginName} — 需要两步验证密码`;
+    } else if (d.ok && d.logged_in) {
+      toast(`✅ [${loginName}] ${d.message}`, 'success');
+      closeLogin();
+      refreshAccounts();
+    } else if (!d.ok) {
+      showLoginError(d.error || '验证失败');
+    }
+  }).catch(() => {
+    document.getElementById('loginSubmitBtn').disabled = false;
+    showLoginError('网络错误，请重试');
+  });
+}
+
+function submitLoginPassword() {
+  const password = document.getElementById('loginPassword').value.trim();
+  if (!password) { showLoginError('请输入两步验证密码'); return; }
+  document.getElementById('loginSubmitBtn').disabled = true;
+  document.getElementById('loginError').style.display = 'none';
+  document.getElementById('loginStepInfo').textContent = '正在验证密码...';
+
+  fetch(`/api/accounts/${loginName}/verify`, {
+    method:'POST',headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({password})}
+  ).then(r=>r.json()).then(d => {
+    document.getElementById('loginSubmitBtn').disabled = false;
+    if (d.ok && d.logged_in) {
+      toast(`✅ [${loginName}] ${d.message}`, 'success');
+      closeLogin();
+      refreshAccounts();
+    } else {
+      showLoginError(d.error || '密码验证失败');
+    }
+  }).catch(() => {
+    document.getElementById('loginSubmitBtn').disabled = false;
+    showLoginError('网络错误，请重试');
+  });
+}
+
+function showLoginError(msg) {
+  document.getElementById('loginError').textContent = msg;
+  document.getElementById('loginError').style.display = 'block';
+}
+
+// === Groups ===
+function refreshGroups() {
+  const sel = document.getElementById('groupsAccountSelect');
+  allAccounts.forEach(a => {
+    if (!sel.querySelector(`option[value="${a.name}"]`)) {
+      const opt = document.createElement('option');
+      opt.value = a.name; opt.textContent = a.name;
+      sel.appendChild(opt);
+    }
+  });
+  const name = sel.value;
+  if (!name) {
+    document.getElementById('groupTable').innerHTML = '<tr><td colspan="6" style="text-align:center;color:var(--text2);padding:24px">请先选择一个账号</td></tr>';
+    document.getElementById('groupsSummary').textContent = '';
+    return;
+  }
+  fetch(`/api/accounts/${name}/groups`).then(r=>r.json()).then(d => {
+    groupsData = d.groups;
+    const normalCount = d.groups.filter(g => !g.banned).length;
+    const bannedCount = d.banned_count;
+    document.getElementById('groupsSummary').textContent = `共${d.count}个群组`;
+    document.getElementById('filterCountAll').textContent = d.count;
+    document.getElementById('filterCountNormal').textContent = normalCount;
+    document.getElementById('filterCountBanned').textContent = bannedCount;
+    renderGroupTable(groupsFilter, name);
+    if (d.need_refresh) {
+      document.getElementById('groupsSummary').textContent += ' (需要刷新)';
+      toast('该账号尚无群组缓存，点击"从Telegram刷新"获取', 'error');
+    }
+  });
+}
+
+function filterGroups(f) {
+  groupsFilter = f;
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.toggle('active', b.dataset.filter === f));
+  const name = document.getElementById('groupsAccountSelect').value;
+  renderGroupTable(f, name);
+}
+
+function renderGroupTable(f, name) {
+  const groups = groupsData.filter(g => {
+    if (f === 'normal') return !g.banned;
+    if (f === 'banned') return g.banned;
+    return true;
+  });
+  const tbody = document.getElementById('groupTable');
+  if (!groups.length) {
+    tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:var(--text2);padding:24px">暂无群组</td></tr>';
+    return;
+  }
+  tbody.innerHTML = groups.map((g, i) => `
+    <tr>
+      <td style="color:var(--text2)">${i+1}</td>
+      <td title="${g.name}" style="max-width:360px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${g.name}</td>
+      <td style="white-space:nowrap"><span style="color:var(--text2);font-size:11px">${g.type}</span></td>
+      <td style="white-space:nowrap">${g.can_send ? '<span class="badge badge-ok">可发</span>' : '<span class="badge badge-cant">禁言</span>'}</td>
+      <td style="white-space:nowrap">${g.banned ? '<span class="badge badge-ban">黑名单</span>' : '<span class="badge badge-on">正常</span>'}</td>
+      <td style="white-space:nowrap"><button class="btn btn-sm ${g.banned?'btn-resume':'btn-danger'}" onclick="toggleBan('${name}',${g.id})">${g.banned?'解除拉黑':'拉黑'}</button></td>
+    </tr>
+  `).join('');
+}
+
+function refreshGroupsBtn() {
+  const name = document.getElementById('groupsAccountSelect').value;
+  if (!name) { toast('请先选择账号', 'error'); return; }
+  toast('正在刷新...', 'success');
+  fetch(`/api/accounts/${name}/groups/refresh`, {method:'POST'}).then(r=>r.json()).then(d => {
+    if (d.ok) toast(d.message, 'success');
+    else toast(d.error, 'error');
+    setTimeout(refreshGroups, 3000);
+  });
+}
+
+function toggleBan(name, gid) {
+  fetch(`/api/accounts/${name}/groups/${gid}/toggle_ban`, {method:'POST'}).then(r=>r.json()).then(d => {
+    if (d.ok) { toast(`[${d.name}] ${d.action==='banned'?'已拉黑':'已解除'}`, 'success'); refreshGroups(); }
+    else toast(d.error, 'error');
+  });
+}
+
+// === Ads ===
+function refreshAds() {
+  fetch('/api/ads').then(r=>r.json()).then(data => {
+    allAds = data.ads;
+    renderAds(data);
+    renderAdSelects();
+    renderSendModeUI(data);
+    loadAdGroups();
+  });
+}
+function renderAds(data) {
+  document.getElementById('adMode').value = data.mode;
+  if (data.mode === 'specific') {
+    document.getElementById('specificAdGroup').style.display = 'block';
+    document.getElementById('specificAdSelect').value = data.specific_id || '';
+  } else {
+    document.getElementById('specificAdGroup').style.display = 'none';
+  }
+  const sel = document.getElementById('specificAdSelect');
+  sel.innerHTML = data.ads.filter(a=>a.enabled).map(a => `<option value="${a.id}" ${a.id===data.specific_id?'selected':''}>${a.name}</option>`).join('');
+  document.getElementById('adGrid').innerHTML = data.ads.map(ad => `
+    <div class="ad-card ${ad.enabled?'':'disabled'}">
+      <div class="ad-badge">${ad.enabled ? '<span class="badge badge-on">启用</span>' : '<span class="badge badge-off">禁用</span>'}</div>
+      <div class="ad-name">${ad.name}</div>
+      <div class="ad-preview">${ad.preview}</div>
+      <div style="font-size:10px;color:var(--text2);margin-top:4px">${ad.length} 字符</div>
+      <div class="ad-actions">
+        <button class="btn btn-sm btn-secondary" onclick="toggleAd('${ad.id}')">${ad.enabled?'禁用':'启用'}</button>
+        <button class="btn btn-sm btn-danger" onclick="deleteAd('${ad.id}')">删除</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+// === v6.4: 广告分组管理 ===
+var adGroupsCache = [];
+var activeGroupId = null;
+function loadAdGroups() {
+  fetch('/api/ads/groups').then(r=>r.json()).then(d => {
+    adGroupsCache = d.groups || [];
+    activeGroupId = d.active_group_id || null;
+    renderAdGroupSelect();
+  });
+}
+function renderAdGroupSelect() {
+  const sel = document.getElementById('adGroupSelect');
+  sel.innerHTML = '<option value="">全部广告</option>' +
+    adGroupsCache.map(g => `<option value="${g.id}" ${g.id===activeGroupId?'selected':''}>${g.name} (${(g.ad_ids||[]).length}条)</option>`).join('');
+  const badge = document.getElementById('adGroupBadge');
+  if (activeGroupId) {
+    const g = adGroupsCache.find(x=>x.id===activeGroupId);
+    badge.textContent = g ? `【当前使用: ${g.name}】` : '';
+  } else {
+    badge.textContent = '';
+  }
+}
+function onAdGroupChange() {
+  const val = document.getElementById('adGroupSelect').value;
+  fetch('/api/ads/groups', {
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({groups:adGroupsCache, active_group_id:val||null})
+  }).then(r=>r.json()).then(d => {
+    if (d.ok) { activeGroupId = d.active_group_id; renderAdGroupSelect(); toast('分组已切换', 'success'); }
+  });
+}
+function showAdGroupEditor() {
+  const panel = document.getElementById('adGroupEditPanel');
+  panel.style.display = panel.style.display === 'none' ? 'block' : 'none';
+  if (panel.style.display === 'block') renderAdGroupEditor();
+}
+function renderAdGroupEditor() {
+  const div = document.getElementById('adGroupEditorList');
+  if (!adGroupsCache.length) { div.innerHTML='<div style="color:var(--text2);font-size:12px;padding:8px">暂无分组，请先新建</div>'; return; }
+  div.innerHTML = adGroupsCache.map(g => `
+    <div style="display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--border)">
+      <span style="flex:1;font-size:13px">${g.name} <span style="color:var(--text2);font-size:11px">${(g.ad_ids||[]).length} 条广告</span></span>
+      <button class="btn btn-sm" style="background:var(--bg);color:var(--text2);border:1px solid var(--border)" onclick="editAdGroupMembers('${g.id}')">编辑</button>
+      <button class="btn btn-sm btn-danger" onclick="deleteAdGroup('${g.id}')">删除</button>
+    </div>
+  `).join('');
+}
+function createAdGroup() {
+  const name = document.getElementById('newGroupName').value.trim();
+  if (!name) { toast('请输入分组名称', 'error'); return; }
+  const group = { id: 'g'+Date.now(), name, ad_ids: [] };
+  adGroupsCache.push(group);
+  saveAdGroups();
+  document.getElementById('newGroupName').value = '';
+}
+function deleteAdGroup(gid) {
+  if (!confirm('确定删除此分组？广告本身不会被删除。')) return;
+  adGroupsCache = adGroupsCache.filter(g => g.id !== gid);
+  if (activeGroupId === gid) activeGroupId = null;
+  saveAdGroups();
+}
+function editAdGroupMembers(gid) {
+  const group = adGroupsCache.find(g=>g.id===gid);
+  if (!group) return;
+  const ads = allAds || [];
+  const currentIds = group.ad_ids || [];
+  let html = '<div style="max-height:300px;overflow-y:auto;margin:8px 0">';
+  html += ads.map(a => {
+    const checked = currentIds.includes(a.id);
+    return `<label class="checkbox-item" style="display:flex;padding:4px 0">
+      <input type="checkbox" value="${a.id}" ${checked?'checked':''}> ${a.name} <span style="color:var(--text2);font-size:11px;margin-left:4px">${a.preview||''}</span>
+    </label>`;
+  }).join('');
+  html += '</div><button class="btn btn-sm btn-start" onclick="saveAdGroupMembers(\''+gid+'\')">💾 保存成员</button>';
+  const div = document.createElement('div');
+  div.innerHTML = html;
+  div.style.cssText = 'position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);background:var(--bg2);padding:16px;border-radius:var(--radius);z-index:9999;max-width:500px;width:90%;box-shadow:0 4px 24px rgba(0,0,0,0.4)';
+  div.id = 'adGroupMemberModal';
+  document.body.appendChild(div);
+}
+function saveAdGroupMembers(gid) {
+  const modal = document.getElementById('adGroupMemberModal');
+  if (!modal) return;
+  const cbs = modal.querySelectorAll('input[type="checkbox"]:checked');
+  const ids = [...cbs].map(cb=>cb.value);
+  const group = adGroupsCache.find(g=>g.id===gid);
+  if (group) { group.ad_ids = ids; saveAdGroups(); }
+  modal.remove();
+}
+function saveAdGroups() {
+  fetch('/api/ads/groups', {
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({groups:adGroupsCache, active_group_id:activeGroupId})
+  }).then(r=>r.json()).then(d => {
+    if (d.ok) { renderAdGroupSelect(); renderAdGroupEditor(); toast('分组已保存', 'success'); }
+    else toast(d.error, 'error');
+  });
+}
+
+// === 发送模式切换 ===
+function renderSendModeUI(data) {
+  const mode = data.send_mode || 'text';
+  const channelAds = data.channel_ads || {};
+  document.querySelector('input[name="sendMode"][value="' + mode + '"]').checked = true;
+  updateSendModeCheckboxes(mode);
+  document.getElementById('channelPanel').style.display = mode === 'channel' ? 'block' : 'none';
+  document.getElementById('textPanel').style.display = mode === 'text' ? 'block' : 'none';
+  if (mode === 'channel') {
+    document.getElementById('channelUsername').value = channelAds.channel_username || '';
+    renderChannelMessages(channelAds);
+  }
+}
+
+function updateSendModeCheckboxes(mode) {
+  document.querySelectorAll('label.checkbox-item').forEach(el => {
+    const input = el.querySelector('input[name="sendMode"]');
+    if (input && input.value === mode) el.classList.add('checked');
+    else el.classList.remove('checked');
+  });
+}
+
+function switchSendMode(mode) {
+  updateSendModeCheckboxes(mode);
+  fetch('/api/ads/send-mode', {
+    method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({send_mode:mode})
+  }).then(r=>r.json()).then(d => {
+    if (d.ok) {
+      toast('发送模式已切换为: ' + (mode==='text'?'文本发送':'频道转发'), 'success');
+      document.getElementById('channelPanel').style.display = mode === 'channel' ? 'block' : 'none';
+      document.getElementById('textPanel').style.display = mode === 'text' ? 'block' : 'none';
+      if (mode === 'channel') refreshAds();
+    } else toast(d.error, 'error');
+  });
+}
+
+// === 频道消息 ===
+function fetchChannelMessages() {
+  const username = document.getElementById('channelUsername').value.trim();
+  if (!username) { toast('请输入频道号', 'error'); return; }
+  const btn = document.getElementById('btnFetchChannel');
+  const statusEl = document.getElementById('channelFetchStatus');
+  btn.disabled = true;
+  btn.textContent = '⏳ 拉取中...';
+  statusEl.style.display = 'block';
+  statusEl.innerHTML = '<span style="color:var(--text2)">正在连接 Telegram 拉取频道消息...</span>';
+
+  fetch('/api/ads/fetch-channel', {
+    method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({channel_username:username})
+  }).then(r=>r.json()).then(d => {
+    if (d.ok) {
+      statusEl.innerHTML = `<span style="color:var(--green)">✅ 成功拉取 ${d.count} 条消息</span>`;
+      refreshAds();
+    } else {
+      statusEl.innerHTML = `<span style="color:var(--red)">❌ ${d.error}</span>`;
+      toast(d.error, 'error');
+    }
+  }).catch(() => {
+    statusEl.innerHTML = '<span style="color:var(--red)">❌ 请求失败</span>';
+    toast('网络请求失败', 'error');
+  }).finally(() => {
+    btn.disabled = false;
+    btn.textContent = '📥 拉取消息';
+  });
+}
+
+function renderChannelMessages(channelAds) {
+  const messages = channelAds.messages || [];
+  const countEl = document.getElementById('channelMsgCount');
+  const listEl = document.getElementById('channelMsgList');
+  countEl.textContent = `(${messages.length} 条)`;
+
+  if (messages.length === 0) {
+    listEl.innerHTML = '<span style="color:var(--text2)">尚未拉取频道消息</span>';
+    return;
+  }
+  if (channelAds.last_fetch) {
+    const fetchTime = channelAds.last_fetch.replace('T',' ').slice(0,19);
+    listEl.innerHTML = `<div style="font-size:11px;color:var(--text2);margin-bottom:8px">上次拉取: ${fetchTime}</div>`;
+  } else {
+    listEl.innerHTML = '';
+  }
+
+  listEl.innerHTML += messages.map((m, i) => `
+    <div class="group-item" style="margin-bottom:4px;${m.enabled?'':'opacity:0.5'}">
+      <span style="font-size:11px;color:var(--text2);width:50px;flex-shrink:0">#${m.id}</span>
+      <span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px">${m.preview || '(空)'}</span>
+      ${m.has_media ? '<span style="font-size:10px;color:var(--accent);flex-shrink:0;margin:0 6px">📎</span>' : ''}
+      <button class="btn btn-sm ${m.enabled?'btn-danger':'btn-resume'}" onclick="toggleChannelMsg(${m.id})" style="flex-shrink:0">${m.enabled?'禁用':'启用'}</button>
+    </div>
+  `).join('');
+}
+
+function toggleChannelMsg(msgId) {
+  fetch(`/api/ads/channel-message/${msgId}/toggle`, {method:'POST'})
+    .then(r=>r.json()).then(d => {
+      if (d.ok) { toast('消息 #' + msgId + ' 已' + (d.enabled?'启用':'禁用'), 'success'); refreshAds(); }
+      else toast(d.error, 'error');
+    });
+}
+function updateAdMode() {
+  const mode = document.getElementById('adMode').value;
+  const specificId = mode === 'specific' ? document.getElementById('specificAdSelect').value : null;
+  document.getElementById('specificAdGroup').style.display = mode === 'specific' ? 'block' : 'none';
+  fetch('/api/ads/mode', {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({mode, specific_id:specificId})})
+  .then(r=>r.json()).then(d => { if (d.ok) toast(d.message || '模式已切换', 'success'); });
+}
+function toggleAd(id) { fetch(`/api/ads/${id}/toggle`, {method:'POST'}).then(r=>r.json()).then(d => { if (d.ok) refreshAds(); }); }
+function deleteAd(id) {
+  if (!confirm('确定要删除这条广告吗？')) return;
+  fetch(`/api/ads/${id}/delete`, {method:'POST'}).then(r=>r.json()).then(d => {
+    if (d.ok) { toast(d.message, 'success'); refreshAds(); }
+    else toast(d.error, 'error');
+  });
+}
+function setupDragDrop() {
+  const zone = document.getElementById('dragZone');
+  zone.addEventListener('dragover', e => { e.preventDefault(); zone.classList.add('dragover'); });
+  zone.addEventListener('dragleave', () => zone.classList.remove('dragover'));
+  zone.addEventListener('drop', e => { e.preventDefault(); zone.classList.remove('dragover'); uploadFiles(e.dataTransfer.files); });
+}
+function uploadFiles(files) {
+  let count = 0, failMsgs = [];
+  const txts = Array.from(files).filter(f => f.name.toLowerCase().endsWith('.txt'));
+  if (txts.length === 0) { toast('只支持 .txt 文件', 'error'); return; }
+  txts.forEach(f => {
+    const form = new FormData(); form.append('file', f);
+    fetch('/api/ads/upload', {method:'POST', body:form})
+      .then(r => r.json().then(d => ({ok: r.ok, data: d})))
+      .then(({ok, data}) => { if (data.ok) count++; else failMsgs.push(`${f.name}: ${data.error}`); })
+      .catch(() => failMsgs.push(`${f.name}: 网络错误`))
+      .finally(() => {
+        if (count + failMsgs.length === txts.length) {
+          refreshAds();
+          if (count > 0) toast(`已添加 ${count} 条广告`, 'success');
+          if (failMsgs.length > 0) toast(failMsgs.join('；'), 'error');
+        }
+      });
+  });
+}
+
+// === Schedules ===
+function refreshSchedules() {
+  fetch('/api/schedule').then(r=>r.json()).then(d => {
+    const div = document.getElementById('scheduleList');
+    if (!d.schedules.length) { div.innerHTML = '<span style="color:var(--text2)">暂无定时任务</span>'; return; }
+    div.innerHTML = d.schedules.map(s => {
+      const typeBadge = s.type==='recurring'
+        ? `<span class="badge badge-accent">🔄 每${s.interval_minutes}分钟${s.valid_until ? ' 至'+s.valid_until.replace('T',' ').slice(0,16) : ''}</span>`
+        : (s.status==='expired'?' <span class="badge badge-off">已过期</span>':s.status==='done'?' <span class="badge badge-on">已完成</span>':' <span class="badge badge-accent">一次性</span>');
+      return `
+      <div class="group-item" style="margin-bottom:6px">
+        <span style="flex:1"><strong>${s.name}</strong></span>
+        <span style="font-size:11px;color:var(--text2);margin-right:8px">${s.run_at.replace('T',' ').slice(0,16)} ${typeBadge}</span>
+        <span style="font-size:11px;color:var(--text2);margin-right:8px">
+          ${s.accounts.length ? s.accounts.join(',') : '全部账号'}
+        </span>
+        <button class="btn btn-sm btn-danger" onclick="deleteSchedule('${s.id}')">删除</button>
+      </div>`;
+    }).join('');
+  });
+}
+function createSchedule() {
+  const name = document.getElementById('schedName').value.trim();
+  const runAt = document.getElementById('schedTime').value;
+  if (!name) { toast('请输入任务名称', 'error'); return; }
+  if (!runAt) { toast('请选择执行时间', 'error'); return; }
+  const accounts = [...document.querySelectorAll('#schedAccounts input[type="checkbox"]:checked')].map(cb=>cb.value);
+  const adId = document.getElementById('schedAdSelect').value || null;
+  const intervalMin = parseInt(document.getElementById('schedInterval').value) || null;
+  const endTime = document.getElementById('schedEndTime').value;
+  const body = { name, run_at: runAt, accounts, ad_id: adId };
+  if (intervalMin) body.interval_minutes = intervalMin;
+  if (endTime) body.valid_until = endTime;
+  fetch('/api/schedule', {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})
+    .then(r=>r.json()).then(d => {
+      if (d.ok) { toast('定时任务已创建', 'success'); refreshSchedules(); }
+      else toast(d.error, 'error');
+    });
+}
+function deleteSchedule(id) {
+  if (!confirm('确定删除此定时任务？')) return;
+  fetch(`/api/schedule/${id}`, {method:'DELETE'}).then(r=>r.json()).then(d => {
+    if (d.ok) { toast(d.message, 'success'); refreshSchedules(); }
+    else toast(d.error, 'error');
+  });
+}
+
+// === Settings ===
+function refreshSettings() {
+  fetch('/api/settings').then(r=>r.json()).then(d => {
+    document.getElementById('setProxy').value = d.proxy || '';
+    document.getElementById('setSendInterval').value = d.send_interval_seconds;
+    document.getElementById('setAccountInterval').value = d.account_interval_seconds;
+    document.getElementById('setDedup').value = d.dedup_minutes;
+    document.getElementById('setCycleInterval').value = d.cycle_interval_minutes || 70;
+    document.getElementById('setSpeedMin').value = d.send_interval_min || 1;
+    document.getElementById('setSpeedMax').value = d.send_interval_max || 30;
+  });
+}
+// === v5: 广告指纹分析 ===
+function analyzeAds() {
+  const resultEl = document.getElementById('adAnalysisResult');
+  resultEl.style.display = 'block';
+  resultEl.innerHTML = '<span style="color:var(--text2)">🔍 正在分析广告相似度...</span>';
+  fetch('/api/ads/analyze')
+    .then(r => r.json())
+    .then(d => {
+      if (!d.ok) { resultEl.innerHTML = '<span style="color:#ff3d00">分析失败</span>'; return; }
+      const r = d.result, s = d.suggestions || {};
+      const summary = r.summary;
+      let html = '<div style="background:var(--bg2);border-radius:var(--radius);padding:12px;margin-bottom:8px">';
+      html += '<b>广告指纹报告</b><br>';
+      html += `广告数: ${summary.total_ads} | 相似对: ${summary.total_pairs}<br>`;
+      html += `高风险: <b style="color:#ff3d00">${summary.high_similarity}</b> | 中风险: <b style="color:#e65100">${summary.medium_similarity}</b><br>`;
+      html += `平均相似度: ${summary.avg_simhash_sim}`;
+      html += '</div>';
+      
+      const pairs = r.pairs || [];
+      const highRisk = pairs.filter(p => p.level === 'high');
+      const medRisk = pairs.filter(p => p.level === 'medium');
+      
+      if (highRisk.length > 0) {
+        html += '<div style="margin-top:8px"><b style="color:#ff3d00">⚠️ 高度相似（建议修改）：</b></div>';
+        highRisk.forEach(p => {
+          html += `<div style="padding:8px;margin:4px 0;background:#fff0f0;border-radius:6px;border-left:3px solid #ff3d00">`;
+          html += `<b>${p.ad_a_name}</b> ↔ <b>${p.ad_b_name}</b> 相似度: ${(p.simhash_sim*100).toFixed(1)}%`;
+          if (p.warning) html += `<br><span style="color:#b71c1c;font-size:12px">${p.warning}</span>`;
+          const key = `${p.ad_a}_${p.ad_b}`;
+          if (s[key]) s[key].forEach(tip => html += `<br><span style="color:#795548;font-size:11px">${tip}</span>`);
+          html += '</div>';
+        });
+      }
+      if (medRisk.length > 0) {
+        html += '<div style="margin-top:8px"><b style="color:#e65100">⚡ 中等相似（建议关注）：</b></div>';
+        medRisk.forEach(p => {
+          html += `<div style="padding:6px;margin:2px 0;background:#fff8e1;border-radius:6px;border-left:3px solid #e65100;font-size:12px">`;
+          html += `<b>${p.ad_a_name}</b> ↔ <b>${p.ad_b_name}</b> ${(p.simhash_sim*100).toFixed(1)}%`;
+          if (p.warning) html += `<br><span style="color:#e65100">${p.warning}</span>`;
+          html += '</div>';
+        });
+      }
+      resultEl.innerHTML = html;
+    });
+}
+
+// === v5: 富文本广告编辑器 ===
+function showRichEditor() {
+  const zone = document.getElementById('dragZone');
+  const existing = document.getElementById('richEditor');
+  if (existing) { existing.remove(); return; }
+  
+  const div = document.createElement('div');
+  div.id = 'richEditor';
+  div.style.cssText = 'background:var(--bg2);border-radius:var(--radius);padding:16px;margin-bottom:12px';
+  div.innerHTML = `
+    <div class="section-title">✨ 富文本广告编辑器</div>
+    <div class="form-group">
+      <label>广告名称</label>
+      <input type="text" id="richAdName" placeholder="给这条广告起个名字">
+    </div>
+    <div id="richSegments" style="margin:8px 0"></div>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;margin:8px 0">
+      <button class="btn btn-sm" onclick="addRichSegment('text')">📝 文本</button>
+      <button class="btn btn-sm" onclick="addRichSegment('bold')"><b>B</b> 粗体</button>
+      <button class="btn btn-sm" onclick="addRichSegment('italic')"><i>I</i> 斜体</button>
+      <button class="btn btn-sm" onclick="addRichSegment('emoji')">🎭 颜文字</button>
+      <button class="btn btn-sm" onclick="addRichSegment('link')">🔗 链接</button>
+      <button class="btn btn-sm" onclick="addRichSegment('image')">🖼️ 图片</button>
+      <button class="btn btn-sm" onclick="addRichSegment('newline')">↵ 换行</button>
+    </div>
+    <div style="margin-top:8px"><b>预览:</b> <div id="richPreview" style="padding:8px;background:var(--bg3);border-radius:6px;margin-top:4px;white-space:pre-wrap;min-height:40px;max-height:200px;overflow-y:auto"></div></div>
+    <div style="display:flex;gap:8px;margin-top:12px">
+      <button class="btn btn-start" onclick="saveRichAd()">💾 保存广告</button>
+      <input type="file" id="richImageFile" accept="image/*" style="display:none" onchange="uploadRichImage(this.files)">
+      <button class="btn btn-sm" onclick="document.getElementById('richImageFile').click()">📷 上传图片</button>
+    </div>
+  `;
+  zone.after(div);
+  addRichSegment('text'); // 默认一行文本
+}
+
+let _richSegments = [];
+function addRichSegment(type) {
+  const id = 'seg_' + Date.now();
+  const labels = {text:'文本内容',bold:'粗体文本',italic:'斜体文本',emoji:'颜文字/表情',link:'链接文字',image:'图片文件名',newline:''};
+  let html = '';
+  if (type === 'newline') {
+    _richSegments.push({type:'newline',content:''});
+  } else if (type === 'link') {
+    html = `<div style="display:flex;gap:4px;align-items:center;margin:4px 0"><span style="font-size:11px;width:50px">🔗 链接</span><input oninput="updateRichSeg(${_richSegments.length},'content',this.value)" style="flex:1;padding:4px 8px;border-radius:4px;border:1px solid var(--border);background:var(--bg3);color:var(--text)" placeholder="显示文字"><input oninput="updateRichSeg(${_richSegments.length},'url',this.value)" style="flex:1;padding:4px 8px;border-radius:4px;border:1px solid var(--border);background:var(--bg3);color:var(--text)" placeholder="https://..."><button class="btn btn-sm" style="color:#ff3d00" onclick="removeRichSeg(${_richSegments.length})">✕</button></div>`;
+    _richSegments.push({type,content:'',url:''});
+  } else if (type === 'image') {
+    html = `<div style="display:flex;gap:4px;align-items:center;margin:4px 0"><span style="font-size:11px;width:50px">🖼️</span><input oninput="updateRichSeg(${_richSegments.length},'content',this.value)" style="flex:1;padding:4px 8px;border-radius:4px;border:1px solid var(--border);background:var(--bg3);color:var(--text)" placeholder="图片文件名（先上传图片）"><button class="btn btn-sm" style="color:#ff3d00" onclick="removeRichSeg(${_richSegments.length})">✕</button></div>`;
+    _richSegments.push({type,content:''});
+  } else {
+    html = `<div style="display:flex;gap:4px;align-items:center;margin:4px 0"><span style="font-size:11px;width:50px">${labels[type]||type}</span><input oninput="updateRichSeg(${_richSegments.length},'content',this.value)" style="flex:1;padding:4px 8px;border-radius:4px;border:1px solid var(--border);background:var(--bg3);color:var(--text)" placeholder="${labels[type]||''}"><button class="btn btn-sm" style="color:#ff3d00" onclick="removeRichSeg(${_richSegments.length})">✕</button></div>`;
+    _richSegments.push({type,content:''});
+  }
+  const container = document.getElementById('richSegments');
+  if (container && html) {
+    const wrapper = document.createElement('div');
+    wrapper.id = id;
+    wrapper.innerHTML = html;
+    container.appendChild(wrapper);
+  }
+  updateRichPreview();
+}
+
+function updateRichSeg(idx, field, value) {
+  if (_richSegments[idx]) _richSegments[idx][field] = value;
+  updateRichPreview();
+}
+
+function removeRichSeg(idx) {
+  _richSegments.splice(idx, 1);
+  document.querySelectorAll('#richSegments > div').forEach((el,i) => { if(i===idx) el.remove(); });
+  updateRichPreview();
+}
+
+function updateRichPreview() {
+  const preview = document.getElementById('richPreview');
+  if (!preview) return;
+  let html = '';
+  _richSegments.forEach(s => {
+    if (s.type === 'bold') html += '<b>' + (s.content||'?') + '</b>';
+    else if (s.type === 'italic') html += '<i>' + (s.content||'?') + '</i>';
+    else if (s.type === 'link') html += '<a href="#">' + (s.content||'?') + '</a>';
+    else if (s.type === 'image') html += '🖼️[' + (s.content||'?') + ']';
+    else if (s.type === 'newline') html += '<br>';
+    else html += (s.content||'?');
+  });
+  preview.innerHTML = html;
+}
+
+function saveRichAd() {
+  const name = document.getElementById('richAdName').value.trim() || '富文本广告';
+  const segments = _richSegments.filter(s => s.type === 'newline' || s.content.trim());
+  if (segments.length === 0) { toast('请添加广告内容', 'warning'); return; }
+  fetch('/api/ads/upload-rich', {
+    method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({name,segments})
+  }).then(r=>r.json()).then(d => {
+    if (d.ok) {
+      toast(d.message, 'success');
+      document.getElementById('richEditor').remove();
+      loadAds();
+    } else toast(d.error, 'error');
+  });
+}
+
+async function uploadRichImage(files) {
+  if (!files || files.length === 0) return;
+  const form = new FormData();
+  form.append('file', files[0]);
+  const r = await fetch('/api/ads/upload-rich', {method:'POST',body:form});
+  const d = await r.json();
+  if (d.ok) toast('图片已上传: ' + d.filename, 'success');
+  else toast(d.error, 'error');
+}
+
+function saveSettings() {
+  const body = {
+    proxy: document.getElementById('setProxy').value.trim(),
+    send_interval_seconds: parseFloat(document.getElementById('setSendInterval').value),
+    account_interval_seconds: parseFloat(document.getElementById('setAccountInterval').value),
+    dedup_minutes: parseInt(document.getElementById('setDedup').value),
+    cycle_interval_minutes: parseInt(document.getElementById('setCycleInterval').value) || 70,
+    send_interval_min: parseFloat(document.getElementById('setSpeedMin').value),
+    send_interval_max: parseFloat(document.getElementById('setSpeedMax').value),
+  };
+  fetch('/api/settings', {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})
+  .then(r=>r.json()).then(d => {
+    if (d.ok) toast('设置已保存', 'success');
+    else toast(d.error, 'error');
+  });
+}
+
+function testProxy() {
+  const proxy = document.getElementById('setProxy').value.trim();
+  const btn = document.getElementById('testProxyBtn');
+  const resultEl = document.getElementById('proxyTestResult');
+  if (!proxy) { toast('请先输入代理地址', 'warning'); return; }
+
+  btn.disabled = true;
+  btn.textContent = '⏳ 测试中...';
+  resultEl.style.display = 'block';
+  resultEl.innerHTML = '<span style="color:var(--text2)">正在测试代理连接，请稍候...</span>';
+
+  fetch('/api/settings/test-proxy', {
+    method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({proxy})
+  }).then(r=>r.json()).then(d => {
+    const detail = d.detail || {};
+    const ok = (s) => '<span style="color:#00c853">OK</span> ' + s;
+    const fail = (s) => '<span style="color:#ff3d00">FAIL</span> ' + s;
+    let html = '';
+    if (detail.tcp) {
+      html += '<div>TCP ' + detail.tcp.host + ':' + detail.tcp.port + ': <span style="color:#00c853">OK</span></div>';
+    }
+    if (detail.raw_http) {
+      const rh = detail.raw_http;
+      if (rh.detail && rh.detail.HTTPS) {
+        html += '<div>urllib HTTPS: ' + (rh.detail.HTTPS.ok ? ok(rh.detail.HTTPS.message) : fail(rh.detail.HTTPS.error)) + '</div>';
+        html += '<div>urllib HTTP: ' + (rh.detail.HTTP.ok ? ok(rh.detail.HTTP.message) : fail(rh.detail.HTTP.error)) + '</div>';
+      } else {
+        html += '<div>urllib HTTP: ' + (rh.ok ? ok(rh.message) : fail(rh.error)) + '</div>';
+      }
+    }
+    if (detail.socks_libs) {
+      const libs = detail.socks_libs;
+      if (libs.python_socks) {
+        html += '<div>代理库: ' + ok('python-socks 已安装') + '</div>';
+      } else if (libs.pysocks) {
+        html += '<div>代理库: ' + ok('pysocks 已安装') + ' <span style=\"color:#d4a83c\">(建议升级 python-socks)</span></div>';
+      } else {
+        html += '<div>代理库: ' + fail('未安装 socks 库！') + ' <span style=\"color:#d4a83c\">pip install python-socks[asyncio]</span></div>';
+      }
+    }
+    if (d.ok) {
+      html += '<div>Telethon[' + (detail.telethon_protocol || '?') + ']: ' + ok(d.message) + '</div>';
+      toast(d.message, 'success');
+    } else {
+      html += '<div>Telethon: ' + fail(d.error) + '</div>';
+      if (d.raw_error) {
+        html += '<div style="margin-top:6px;padding:6px 8px;background:#fff3f0;border-radius:6px;font-size:11px;color:#b71c1c;font-family:monospace;word-break:break-all">' + d.raw_error + '</div>';
+      }
+      toast(d.error, 'error');
+    }
+    if (detail.raw_http && detail.raw_http.ok && !d.ok) {
+      html += '<div style="margin-top:8px;padding:8px;background:#fff8e1;border-radius:6px;font-size:12px;color:#e65100">Python can reach proxy but Telethon fails. Check: 1) pysocks installed 2) Telethon version 3) try switch protocol</div>';
+    }
+    resultEl.innerHTML = html;
+  }).catch(() => {
+    resultEl.innerHTML = '<span style="color:#ff3d00">❌ 测试请求失败</span>';
+    toast('测试请求失败', 'error');
+  }).finally(() => {
+    btn.disabled = false;
+    btn.textContent = '🔍 测试连接';
+  });
+}
+
+// === Toast ===
+function toast(msg, type) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.className = 'toast show ' + type;
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+// === 发送明细 ===
+let sendlogCurrentPage = 1;
+let sendlogTotalPages = 1;
+let sendlogPageSize = 50;
+
+async function refreshSendLogFiles() {
+  const sel = document.getElementById('sendlogDate');
+  sel.innerHTML = '<option>加载中...</option>';
+  try {
+    const r = await fetch('/api/send-logs/files');
+    const d = await r.json();
+    if (d.ok && d.files.length > 0) {
+      sel.innerHTML = d.files.map(f =>
+        `<option value="${f.date}">${f.date} (${f.lines}条/${f.size_kb}KB)</option>`
+      ).join('');
+      // 默认选今天
+      const today = new Date().toISOString().slice(0,10);
+      if ([...sel.options].some(o => o.value === today)) sel.value = today;
+      loadSendLogs();
+    } else {
+      sel.innerHTML = '<option value="">暂无发送日志</option>';
+    }
+  } catch(e) {
+    sel.innerHTML = '<option value="">加载失败</option>';
+  }
+}
+
+async function loadSendLogs(page) {
+  if (page) sendlogCurrentPage = page;
+  const date = document.getElementById('sendlogDate').value;
+  const result = document.getElementById('sendlogResult').value;
+  if (!date) return;
+  try {
+    const params = new URLSearchParams({ date, page: sendlogCurrentPage, page_size: sendlogPageSize });
+    if (result) params.set('result', result);
+    const r = await fetch(`/api/send-logs/view?${params}`);
+    const d = await r.json();
+    if (!d.ok) { toast(d.error, 'error'); return; }
+    sendlogTotalPages = d.pages;
+    document.getElementById('sendlogPageInfo').textContent = `第${d.page}/${d.pages}页 共${d.total}条`;
+    document.getElementById('sendlogStats').textContent =
+      `成功: ${d.stats.success} 失败: ${d.stats.fail}`;
+
+    const tbody = document.getElementById('sendlogBody');
+    if (d.records.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:var(--text2)">暂无记录</td></tr>';
+      return;
+    }
+    tbody.innerHTML = d.records.map(rec => {
+      const time = rec.time ? rec.time.slice(11,19) : '-';
+      const account = rec.account || '-';
+      const group = rec.group_name || rec.group_id || '-';
+      const adId = rec.ad_id || '-';
+      const res = rec.result === 'success'
+        ? '<span style="color:var(--green)">✅ 成功</span>'
+        : '<span style="color:var(--red)">❌ 失败</span>';
+      const err = rec.error ? `<span style="color:var(--red);font-size:11px" title="${rec.error.replace(/"/g,'&quot;')}">${rec.error.slice(0,40)}</span>` : '-';
+      const batch = rec.batch_id || '-';
+      return `<tr>
+        <td>${time}</td>
+        <td>${account}</td>
+        <td>${group}</td>
+        <td><span style="font-size:11px;color:var(--text2)">${adId}</span></td>
+        <td>${res}</td>
+        <td>${err}</td>
+        <td><span style="font-size:10px;color:var(--text2)">${batch.slice(0,20)}</span></td>
+      </tr>`;
+    }).join('');
+  } catch(e) {
+    toast('加载发送明细失败: ' + e.message, 'error');
+  }
+}
+
+function sendlogPrevPage() {
+  if (sendlogCurrentPage > 1) loadSendLogs(sendlogCurrentPage - 1);
+}
+function sendlogNextPage() {
+  if (sendlogCurrentPage < sendlogTotalPages) loadSendLogs(sendlogCurrentPage + 1);
+}
+
+function downloadSendLog() {
+  const date = document.getElementById('sendlogDate').value;
+  if (!date) { toast('请先选择日期', 'warning'); return; }
+  window.open(`/api/send-logs/download?date=${date}`, '_blank');
+}
+
+// 切换标签页时刷新发送日志文件列表
+const _origSwitchTab = switchTab;
+switchTab = function(name) {
+  _origSwitchTab(name);
+  if (name === 'sendlog') refreshSendLogFiles();
+};
+</script>
+</body>
+</html>
